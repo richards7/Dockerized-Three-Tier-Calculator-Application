@@ -1,323 +1,207 @@
 # Dockerized Three-Tier Calculator Application
 
-## Overview
-
-This project demonstrates a simple three-tier web application using Docker. The frontend collects user input, the backend processes the calculation, and MongoDB stores the results. It helps in understanding how containerized services communicate and work together in a real-world setup.
+A production-grade Cloud & DevOps portfolio project demonstrating full-stack development, containerization, reverse proxying, and deployment best practices.
 
 ---
 
 ## Architecture
 
-* Frontend (Nginx + HTML/JS)
-* Backend (Node.js + Express API)
-* Database (MongoDB)
-  
-## End-to-End Flow (Sequential)
-
-# 1. VS Code (Development)
-
-* Write frontend (HTML/JS)
-* Write backend (Node.js API)
-* Create Dockerfiles
-* Create `docker-compose.yml`
-
-# 2. Build & Run Application
-
-* Run:
-
-  ```bash
-  docker-compose up --build
-  ```
-
-# 3. Docker Engine Execution
-
-* Builds images
-* Creates network
-* Starts containers
-
-# 4. Frontend Container (Nginx)
-
-* Serves UI at: http://localhost:3000
-
-# 5. Backend Container (Node.js)
-
-* Connects to MongoDB → `mongodb://db:27017`
-* Exposes API → http://localhost:5000
-
-# 6. MongoDB Container
-
-* Waits for data from backend
-
-# 7. User Interaction (Browser)
-
-* User enters values (A, B)
-* Clicks **Add**
-
-# 8. Frontend → Backend Communication
-
-* Sends POST request → `/add`
-
-# 9. Backend Processing
-
-* Receives input
-* Performs calculation (A + B)
-* Stores result in MongoDB
-* Logs operation using `console.log()`
-
-# 10. MongoDB Storage
-
-* Stores document:
-
-```json
-{ "a": A, "b": B, "result": R }
+```
+                    ┌─────────────────────────┐
+                    │      User (Browser)     │
+                    └────────────┬────────────┘
+                                 │ :80
+                    ┌────────────▼────────────┐
+                    │   Nginx Reverse Proxy   │
+                    │  Security │ Rate Limit  │
+                    │  Gzip     │ Logging     │
+                    └──────┬──────────┬───────┘
+                           │          │
+               /           │          │  /api/*
+        ┌──────────────────▼┐   ┌────▼──────────────┐
+        │  Frontend (Nginx) │   │  Backend (Node.js) │
+        │  React SPA        │   │  Express REST API   │
+        └───────────────────┘   └─────────┬──────────┘
+                                          │
+                                ┌─────────▼──────────┐
+                                │  MongoDB Database  │
+                                │  Data Persistence  │
+                                └────────────────────┘
 ```
 
-# 11. Logging Flow
+### Containers
 
-* Backend logs → `console.log()`
-* Output goes to → stdout
-* Docker captures logs
-
-# 12. Log Visualization
-
-* VS Code:
-
-  ```bash
-  docker-compose logs -f backend
-  ```
-* Docker Desktop:
-
-  * Containers → Backend → Logs
-
-# 13. Verification
-
-* Frontend → Check result in UI
-* Backend → Check real-time logs
-* Database → Verify using:
-
-  ```js
-  use calculator
-  db.calcs.find().pretty()
-  ```
-
-
----
-
-## Why This Format Works
-
-* No horizontal arrows → no collapse issue
-* Fully readable in GitHub preview
-* Clear step-by-step execution flow
-* Easy for evaluation and documentation
-
----
-
-## Key Insight
-
-This flow shows clearly:
-
-* Input starts from frontend
-* Processing happens in backend
-* Storage happens in database
-* Logging is handled by backend and captured by Docker
-
----
+| Container           | Technology         | Role                     |
+|---------------------|--------------------|--------------------------|
+| calculator-proxy    | Nginx Alpine       | Reverse proxy, security  |
+| calculator-frontend | React + Vite + Nginx | SPA static file server |
+| calculator-backend  | Node.js 18 + Express | REST API, business logic |
+| calculator-db       | MongoDB 6          | Data persistence         |
 
 ---
 
 ## Features
 
-* Simple calculator (addition)
-* REST API-based backend
-* MongoDB data persistence
-* Multi-container Docker setup
-* Real-time logging of backend operations
+- **Calculator**: Add, subtract, multiply, divide with MongoDB persistence
+- **Calculation History**: Reverse-chronological display of all operations
+- **System Status**: Real-time backend health monitoring
+- **Reverse Proxy**: Nginx entry point with security headers and rate limiting
+- **Structured Logging**: JSON logs to stdout + file with log levels and request IDs
+- **Health Checks**: Docker-native health checks for backend and database
+- **Graceful Shutdown**: Clean SIGTERM/SIGINT handling with connection draining
+- **PWA Support**: Service worker, manifest, and app icons
 
 ---
 
-## How to Run
+## Tech Stack
+
+| Layer      | Technology                                            |
+|------------|-------------------------------------------------------|
+| Frontend   | React 18, TypeScript, Vite, Tailwind CSS              |
+| Backend    | Node.js 18, Express 4, Helmet, Morgan, Rate-Limit     |
+| Database   | MongoDB 6 with Mongoose ODM                           |
+| Proxy      | Nginx (standalone reverse proxy)                      |
+| DevOps     | Docker, Docker Compose, multi-stage builds             |
+
+---
+
+## Quick Start
 
 ```bash
-docker-compose up --build
+# Clone the repository
+git clone https://github.com/your-username/Dockerized-Three-Tier-Calculator-Application.git
+cd Dockerized-Three-Tier-Calculator-Application
+
+# Copy environment files
+cp .env.example .env
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+
+# Build and start
+docker-compose up --build -d
+
+# Open in browser
+open http://localhost
 ```
 
-Access:
+---
 
-* Frontend → http://localhost:3000
-* Backend → http://localhost:5000
+## API Reference
+
+### POST /api/calculate
+
+```bash
+curl -X POST http://localhost/api/calculate \
+  -H "Content-Type: application/json" \
+  -d '{"operation":"add","a":5,"b":3}'
+```
+
+**Response:** `{"operation":"add","result":8,"saved":true}`
+
+### GET /api/history
+
+```bash
+curl http://localhost/api/history
+```
+
+### GET /api/health
+
+```bash
+curl http://localhost/api/health
+```
+
+**Response:** `{"status":"UP","service":"calculator-backend","database":"CONNECTED","uptime":3600.5,"timestamp":"..."}`
+
+---
+
+## Security
+
+| Layer          | Protection                                              |
+|----------------|----------------------------------------------------------|
+| Reverse Proxy  | X-Frame-Options, X-Content-Type-Options, CSP, rate limiting |
+| Backend        | Helmet, express-rate-limit, input validation, CORS       |
+| Database       | Internal-only networking (not exposed to host)           |
+| Networking     | Bridge network, single external entry point              |
+
+---
+
+## Environment Variables
+
+Copy `.env.example` files before starting:
+
+| Variable       | Default                        | Description              |
+|----------------|--------------------------------|--------------------------|
+| PROXY_PORT     | 80                             | Host port for proxy      |
+| BACKEND_PORT   | 5000                           | Backend internal port    |
+| MONGO_URI      | mongodb://db:27017/calculator  | MongoDB connection URI   |
+| NODE_ENV       | production                     | Node environment         |
+| LOG_LEVEL      | info                           | Log level threshold      |
+
+---
+
+## Useful Commands
+
+```bash
+# View container statuses
+docker-compose ps
+
+# View backend logs (real-time)
+docker-compose logs -f backend
+
+# View proxy logs
+docker-compose logs -f nginx
+
+# View all logs
+docker-compose logs -f
+
+# Stop all containers
+docker-compose down
+
+# Stop and remove volumes
+docker-compose down -v
+
+# Rebuild a single service
+docker-compose build backend
+```
 
 ---
 
 ## Viewing Stored Data
 
-Use Docker Desktop:
-
-1. Go to **Containers**
-2. Open MongoDB container
-3. Go to **Exec**
-4. Run:
-
 ```bash
-mongosh
-```
+# Connect to MongoDB container
+docker exec -it calculator-db mongosh
 
-```js
+# Query calculations
 use calculator
-db.calcs.find().pretty()
+db.calcs.find().sort({createdAt: -1}).pretty()
 ```
 
 ---
 
-## Real-Time Logs (Automated)
+## Project Documentation
 
-### How Logging Works
-
-The backend is designed to log every calculation operation using structured logging.
-Each time a user performs an addition, the backend generates a JSON log and prints it to the console.
-
-Since Docker automatically captures console output, these logs are visible in real-time.
-
----
-
-### Viewing Backend Logs in Docker Desktop
-
-1. Open **Docker Desktop**
-2. Go to **Containers**
-3. Select the **backend container**
-4. Open the **Logs tab**
-
- As soon as you perform a calculation in the frontend, logs will automatically appear here without any manual refresh.
+| File              | Purpose                                    |
+|-------------------|--------------------------------------------|
+| PROJECT_GSD.md    | Single source of truth (architecture, API) |
+| PROJECT_STATUS.md | Current sprint status and progress         |
+| README.md         | This file — quick start and reference      |
 
 ---
 
-### Example Log Output
+## Roadmap
 
-When a user inputs:
-
-```
-3 + 5
-```
-
-The backend generates:
-
-```json
-{"event":"DB_INSERT","a":3,"b":5,"result":8,"time":"2026-03-26T10:00:00Z"}
-```
-
-This confirms:
-
-* Input received correctly
-* Calculation performed in backend
-* Data stored in database
-
----
-
-## Actual Output of the Project
-
-### Frontend Output
-
-User enters:
-
-```
-A = 3
-B = 5
-```
-
-Displayed result:
-
-```
-Result: 8
-```
-
----
-
-### Backend Logs (Docker Desktop)
-
-```
-{"event":"DB_INSERT","a":3,"b":5,"result":8}
-{"event":"DB_INSERT","a":10,"b":2,"result":12}
-```
-
----
-
-### Database Output
-
-```json
-{
-  "a": 3,
-  "b": 5,
-  "result": 8
-}
-```
-
----
-
-## How to Verify the System
-
-### 1. Verify Frontend
-
-* Open browser → http://localhost:3000
-* Enter values and check result
-
----
-
-### 2. Verify Backend Logs
-
-* Open Docker Desktop
-* Go to backend container → Logs
-* Perform calculation
-* Ensure logs appear instantly
-
----
-
-### 3. Verify Database Storage
-
-Run inside MongoDB container:
-
-```js
-use calculator
-db.calcs.find().pretty()
-```
-
-You should see stored calculations
-
----
-
-## Important Note
-
-* Backend logs show actual operations (calculation + insert)
-* MongoDB logs only show internal database activity
-* Application-level logs will always appear in backend container
-
----
-
-## Docker Commands (Optional CLI)
-
-```bash
-docker-compose logs -f backend
-```
-
----
-
-## Future Improvements
-
-* Add more operations (subtraction, multiplication, division)
-* Display history directly in frontend
-* Add authentication layer
-* Integrate centralized logging (Grafana / ELK stack)
-
----
-
-## Learning Outcome
-
-* Understanding multi-container architecture
-* Separation of concerns (frontend, backend, database)
-* API-based communication
-* Real-time logging in containerized environments
+| Version | Milestone                            | Status    |
+|---------|--------------------------------------|-----------|
+| v1.0    | Initial Docker Calculator            | ✅ Done   |
+| v2.0    | React UI + Four Operations           | ✅ Done   |
+| v3.0    | Reverse Proxy + Production Hardening | ✅ Done   |
+| v4.0    | AWS Deployment                       | 📋 Planned |
+| v5.0    | CI/CD Pipeline                       | 📋 Planned |
+| v6.0    | Monitoring & Observability           | 📋 Planned |
 
 ---
 
 ## Author
 
 Aashish Richard J
-

@@ -1,50 +1,20 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Calculator</title>
-</head>
-<body>
-    <h2>Simple Calculator</h2>
-
-    <input id="a" type="number" placeholder="Number A">
-    <input id="b" type="number" placeholder="Number B">
-
-    <button onclick="calculate()">Add</button>
-
-    <h3 id="result"></h3>
-
-    <script>
-        async function calculate() {
-            const a = document.getElementById("a").value;
-            const b = document.getElementById("b").value;
-
-            const res = await fetch("http://localhost:5000/add", {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({ a, b })
-            });
-
-            const data = await res.json();
-            document.getElementById("result").innerText = "Result: " + data.result;
-        }
-    </script>
-</body>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="description" content="A production-grade Dockerized Three-Tier Calculator Application demonstrating React, Node.js, MongoDB, Docker Compose, and Nginx Reverse Proxy." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <title>Dockerized Three-Tier Calculator</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
-<button onclick="loadHistory()">Show History</button>
-<ul id="history"></ul>
-
-<script>
-async function loadHistory() {
-    const res = await fetch("http://localhost:5000/history");
-    const data = await res.json();
-
-    const list = document.getElementById("history");
-    list.innerHTML = "";
-
-    data.forEach(item => {
-        const li = document.createElement("li");
-        li.innerText = `${item.a} + ${item.b} = ${item.result}`;
-        list.appendChild(li);
-    });
-}
-</script>

@@ -1,0 +1,30 @@
+# ──────────────────────────────────────
+# Root .gitignore
+# ──────────────────────────────────────
+
+# Environment Variables (Keep these secret!)
+.env
+.env.*
+!.env.example
+
+# Node/JavaScript Dependencies
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Build Outputs
+frontend/dist/
+dist/
+build/
+coverage/
+
+# OS/Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

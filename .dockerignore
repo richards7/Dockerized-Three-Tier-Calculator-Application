@@ -1,0 +1,18 @@
+# ──────────────────────────────────────
+# Root Docker Ignore
+# ──────────────────────────────────────
+
+.git
+.gitignore
+
+*.md
+!README.md
+
+.env
+.env.*
+!.env.example
+
+node_modules
+
+.vscode
+.idea
