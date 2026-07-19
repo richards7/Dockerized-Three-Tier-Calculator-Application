@@ -136,14 +136,39 @@ This guide provides a step-by-step, manual workflow to deploy the Dockerized Thr
 3. You should see the fully functioning Calculator application.
 4. Test a calculation to ensure the backend and MongoDB are communicating properly.
 
-### Adding HTTPS/TLS (Optional but Highly Recommended)
-Since you opened Port 443 in Phase 1, you can secure your site using Certbot (Let's Encrypt). This usually involves running a standalone Certbot container or modifying your Nginx configuration to handle the ACME challenge, which can be done as a follow-up step once HTTP is working.
+---
+
+## Phase 7: Secure the Application with HTTPS (Let's Encrypt)
+
+*Now that your application is accessible via HTTP, we will secure it with a free TLS certificate.*
+
+1. Connect to your EC2 server via SSH.
+2. Navigate to your project folder:
+   ```bash
+   cd ~/Dockerized-Three-Tier-Calculator-Application
+   ```
+3. Open your `.env` file and set your domain and email:
+   ```bash
+   nano .env
+   ```
+   *Change `DOMAIN_NAME` to your DuckDNS domain (e.g., `richards-calc.duckdns.org`)*
+   *Change `LETSENCRYPT_EMAIL` to your real email address.*
+   *(Save and exit: `Ctrl+O`, `Enter`, `Ctrl+X`)*
+4. Make the initialization script executable:
+   ```bash
+   chmod +x init-letsencrypt.sh
+   ```
+5. Run the initialization script (this will take a minute or two):
+   ```bash
+   ./init-letsencrypt.sh
+   ```
+6. **Verification:** Open your browser and go to `http://your-domain.duckdns.org`. It should automatically redirect you to the secure `https://` version with a padlock icon! Your certificates will now renew automatically every 12 hours via the background `certbot` container.
 
 ---
 
 ## Phase 6: Automate DuckDNS IP Updates (Dynamic DNS)
 
-*When you stop and start your EC2 instance, its public IP address changes. This automated script will update DuckDNS every 5 minutes so your domain never breaks.*
+*When you stop and start your EC2 instance, its public IP address changes. This automated script will update DuckDNS every 1 minute so your domain never breaks.*
 
 1. Log into your EC2 server via SSH.
 2. Create a new directory for the DuckDNS script:
@@ -169,10 +194,10 @@ Since you opened Port 443 in Phase 1, you can secure your site using Certbot (Le
    crontab -e
    ```
    *(If it asks you to select an editor, choose `nano`)*
-7. Scroll to the very bottom of the file and paste this line to run the script every 5 minutes:
+7. Scroll to the very bottom of the file and paste this line to run the script every 1 minute:
    ```bash
-   */5 * * * * ~/duckdns/duck.sh >/dev/null 2>&1
+   * * * * * ~/duckdns/duck.sh >/dev/null 2>&1
    ```
 8. Save and exit (`Ctrl+O`, `Enter`, `Ctrl+X`).
 
-Your EC2 server will now automatically tell DuckDNS its new IP address every 5 minutes, even if you restart the server!
+Your EC2 server will now automatically tell DuckDNS its new IP address every 1 minute, even if you restart the server!
