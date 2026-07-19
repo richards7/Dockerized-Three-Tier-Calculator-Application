@@ -1,6 +1,6 @@
-# Dockerized Three-Tier Calculator Application
+# Dockerized Three-Tier Calculator Application (v2.0)
 
-A production-grade Cloud & DevOps portfolio project demonstrating full-stack development, containerization, reverse proxying, and deployment best practices.
+A production-grade Cloud & DevOps portfolio project demonstrating full-stack development, containerization, reverse proxying, dynamic DNS (DuckDNS), automated HTTPS (Let's Encrypt), and AWS deployment.
 
 ---
 
@@ -9,34 +9,34 @@ A production-grade Cloud & DevOps portfolio project demonstrating full-stack dev
 ```
                     ┌─────────────────────────┐
                     │      User (Browser)     │
-                    └────────────┬────────────┘
-                                 │ :80
-                    ┌────────────▼────────────┐
-                    │   Nginx Reverse Proxy   │
-                    │  Security │ Rate Limit  │
-                    │  Gzip     │ Logging     │
-                    └──────┬──────────┬───────┘
-                           │          │
-               /           │          │  /api/*
-        ┌──────────────────▼┐   ┌────▼──────────────┐
-        │  Frontend (Nginx) │   │  Backend (Node.js) │
-        │  React SPA        │   │  Express REST API   │
-        └───────────────────┘   └─────────┬──────────┘
-                                          │
-                                ┌─────────▼──────────┐
-                                │  MongoDB Database  │
-                                │  Data Persistence  │
-                                └────────────────────┘
+                    └──────┬───────────┬──────┘
+                       :80 │           │ :443 (TLS/SSL)
+                    ┌──────▼───────────▼──────┐
+                    │   Nginx Reverse Proxy   │ ◄───┐
+                    │  Security │ Rate Limit  │     │ (Shared Volumes)
+                    │  Gzip     │ HTTPS Term. │     │
+                    └──────┬──────────┬───────┘     │ 
+                           │          │         ┌───┴──────────┐
+               /           │          │ /api/*  │ Certbot      │
+        ┌──────────────────▼┐   ┌────▼──────┐   │ (Auto-renew) │
+        │  Frontend (Nginx) │   │  Backend  │   └──────────────┘
+        │  React SPA        │   │  Node.js  │
+        └───────────────────┘   └─────┬─────┘
+                                      │
+                                ┌─────▼──────┐
+                                │  MongoDB   │
+                                └────────────┘
 ```
 
 ### Containers
 
 | Container           | Technology         | Role                     |
 |---------------------|--------------------|--------------------------|
-| calculator-proxy    | Nginx Alpine       | Reverse proxy, security  |
+| calculator-proxy    | Nginx Alpine       | Reverse proxy, HTTPS     |
 | calculator-frontend | React + Vite + Nginx | SPA static file server |
 | calculator-backend  | Node.js 18 + Express | REST API, business logic |
 | calculator-db       | MongoDB 6          | Data persistence         |
+| certbot             | Certbot            | Automated TLS renewal    |
 
 ---
 
@@ -44,12 +44,12 @@ A production-grade Cloud & DevOps portfolio project demonstrating full-stack dev
 
 - **Calculator**: Add, subtract, multiply, divide with MongoDB persistence
 - **Calculation History**: Reverse-chronological display of all operations
-- **System Status**: Real-time backend health monitoring
 - **Reverse Proxy**: Nginx entry point with security headers and rate limiting
+- **HTTPS & TLS**: Automated Let's Encrypt certificates via Certbot
+- **Dynamic DNS**: Automated IP tracking using DuckDNS and Cron
 - **Structured Logging**: JSON logs to stdout + file with log levels and request IDs
 - **Health Checks**: Docker-native health checks for backend and database
 - **Graceful Shutdown**: Clean SIGTERM/SIGINT handling with connection draining
-- **PWA Support**: Service worker, manifest, and app icons
 
 ---
 
@@ -61,7 +61,8 @@ A production-grade Cloud & DevOps portfolio project demonstrating full-stack dev
 | Backend    | Node.js 18, Express 4, Helmet, Morgan, Rate-Limit     |
 | Database   | MongoDB 6 with Mongoose ODM                           |
 | Proxy      | Nginx (standalone reverse proxy)                      |
-| DevOps     | Docker, Docker Compose, multi-stage builds             |
+| Security   | Let's Encrypt (Certbot), TLS 1.3, Strict-Transport-Security |
+| DevOps     | Docker, Docker Compose, multi-stage builds, DuckDNS   |
 
 ---
 
@@ -72,15 +73,16 @@ A production-grade Cloud & DevOps portfolio project demonstrating full-stack dev
 git clone https://github.com/your-username/Dockerized-Three-Tier-Calculator-Application.git
 cd Dockerized-Three-Tier-Calculator-Application
 
-# Copy environment files
+# Copy environment files and configure your domain
 cp .env.example .env
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env
+nano .env # Set DOMAIN_NAME and LETSENCRYPT_EMAIL
 
-# Build and start
+# (Production) Initialize Let's Encrypt Certificates
+chmod +x init-letsencrypt.sh
+./init-letsencrypt.sh
+
+# (Local/Dev) Build and start without HTTPS
 docker-compose up --build -d
-
-# Open in browser
 open http://localhost
 ```
 
@@ -129,13 +131,14 @@ curl http://localhost/api/health
 
 Copy `.env.example` files before starting:
 
-| Variable       | Default                        | Description              |
-|----------------|--------------------------------|--------------------------|
-| PROXY_PORT     | 80                             | Host port for proxy      |
-| BACKEND_PORT   | 5000                           | Backend internal port    |
-| MONGO_URI      | mongodb://db:27017/calculator  | MongoDB connection URI   |
-| NODE_ENV       | production                     | Node environment         |
-| LOG_LEVEL      | info                           | Log level threshold      |
+| Variable          | Default                        | Description                   |
+|-------------------|--------------------------------|-------------------------------|
+| DOMAIN_NAME       | your-domain.duckdns.org        | Domain for Let's Encrypt      |
+| LETSENCRYPT_EMAIL | your-email@example.com         | Email for cert expiry alerts  |
+| PROXY_PORT        | 80                             | Host port for HTTP proxy      |
+| BACKEND_PORT      | 5000                           | Backend internal port         |
+| MONGO_URI         | mongodb://db:27017/calculator  | MongoDB connection URI        |
+| NODE_ENV          | production                     | Node environment              |
 
 ---
 
@@ -194,11 +197,20 @@ db.calcs.find().sort({createdAt: -1}).pretty()
 | Version | Milestone                            | Status    |
 |---------|--------------------------------------|-----------|
 | v1.0    | Initial Docker Calculator            | ✅ Done   |
-| v2.0    | React UI + Four Operations           | ✅ Done   |
-| v3.0    | Reverse Proxy + Production Hardening | ✅ Done   |
-| v4.0    | AWS Deployment                       | 📋 Planned |
-| v5.0    | CI/CD Pipeline                       | 📋 Planned |
-| v6.0    | Monitoring & Observability           | 📋 Planned |
+| v2.0    | React UI, Nginx Proxy, AWS, HTTPS    | ✅ Done   |
+| v3.0    | CI/CD Pipeline (GitHub Actions)      | 📋 Planned |
+| v4.0    | Monitoring & Observability           | 📋 Planned |
+
+---
+
+## Future Implementation: CI/CD Pipeline
+
+To fully automate deployments (v3.0), a **GitHub Actions** pipeline can be added. Instead of manually SSHing into the EC2 instance to pull code, the pipeline would work as follows:
+
+1. **Trigger**: A push or pull request to the `main` branch.
+2. **Test Job**: GitHub Actions spins up a temporary runner to build the Docker images and run automated tests (if configured).
+3. **Deploy Job**: If tests pass, GitHub Actions uses a secure SSH key (stored in GitHub Secrets) to SSH into the EC2 instance.
+4. **Execution**: The runner automatically executes `git pull origin main` and `docker compose up -d --build` on the server, resulting in a zero-touch, fully automated continuous deployment workflow.
 
 ---
 
