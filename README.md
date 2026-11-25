@@ -214,7 +214,7 @@ To fully automate deployments (v3.0), a **GitHub Actions** pipeline can be added
 
 ---
 
-Hey! I've applied for Off Campus, an evening for India's best student builders by GrowthX, sponsored by AWS. Bengaluru, Sun, 6 Dec. You should apply too, here's my link: https://growthx.club/offcampus?utm_source=referral&utm_medium=offcampus&utm_content=6b005205503b133f4e9a7d73 (or add my code Q298MF after you apply)
+Q298MF
 
 ---
 
